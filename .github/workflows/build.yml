@@ -4,6 +4,10 @@ name: Build Luma Standby APK
 on:
   workflow_dispatch:
   push:
+    branches: [ main ]
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -13,10 +17,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Extract project
-        run: |
-          unzip -o luma-standby-cloud-build.zip
-          cd luma-standby
+      - name: Extract Android project
+        run: unzip -o luma-standby-cloud-build.zip
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -29,14 +31,20 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Build APK
+      - name: Fix Java compatibility
+        working-directory: luma-standby
         run: |
-          cd luma-standby
-          gradle assembleDebug
+          sed -i '/^android {/a\
+              compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }\
+              kotlinOptions { jvmTarget = "17" }' app/build.gradle.kts
+
+      - name: Build APK
+        working-directory: luma-standby
+        run: gradle --no-daemon assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Luma-Standby-APK
           path: luma-standby/app/build/outputs/apk/debug/app-debug.apk
-
+          if-no-files-found: error
