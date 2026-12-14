@@ -4,8 +4,6 @@ name: Build Luma Standby APK
 on:
   workflow_dispatch:
   push:
-    paths:
-      - 'luma-standby-cloud-build.zip'
 
 jobs:
   build:
